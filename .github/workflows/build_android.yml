@@ -16,10 +16,8 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
           channel: 'stable'
       - name: Scaffold Android project while keeping custom files
-
         run: |
           mkdir -p /tmp/emad_backup
           cp pubspec.yaml /tmp/emad_backup/
@@ -28,6 +26,19 @@ jobs:
           cp /tmp/emad_backup/pubspec.yaml ./pubspec.yaml
           rm -rf lib
           cp -r /tmp/emad_backup/lib ./lib
+      - name: Ensure compatible Kotlin version in Android config
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          for p in [Path("android/settings.gradle"), Path("android/settings.gradle.kts"), Path("android/build.gradle")]:
+              if p.exists():
+                  txt = p.read_text(encoding="utf-8")
+                  txt = re.sub(r'(org\.jetbrains\.kotlin\.android["\']?\s*version\s*["\']?)[^"\']+', r'\g<1>2.0.21', txt)
+                  txt = re.sub(r'(ext\.kotlin_version\s*=\s*[\'"])[^\'"\n]+', r'\g<1>2.0.21', txt)
+                  p.write_text(txt, encoding="utf-8")
+          EOF
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
